@@ -1329,69 +1329,6 @@ export default function HomePage() {
                           </div>
                         </div>
                       )}
-                      {Array.isArray(orc.marcos) && orc.marcos.length > 0 && (
-                        <div className="mt-3 pt-3 border-t border-slate-800/80 space-y-1.5">
-                          <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
-                            {ux.milestonesSectionTitle} ({orc.marcos.length})
-                          </p>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                            {orc.marcos.map((m, mIdx) => {
-                              const anyM = m as MarcoPagamentoDTO & {
-                                pago?: boolean;
-                                estado?: string;
-                                titulo?: string;
-                                valor?: string | number;
-                                condicao_gatilho?: string;
-                              };
-                              const isPaid =
-                                Boolean(anyM.pago) ||
-                                String(anyM.estado || "").toUpperCase() === "PAGO" ||
-                                String(anyM.estado || "").toUpperCase() === "PAID";
-                              return (
-                                <div
-                                  key={anyM.id ?? mIdx}
-                                  className="flex items-center justify-between gap-2 text-xs bg-slate-900/90 border border-slate-800 rounded-lg px-3 py-2"
-                                >
-                                  <div className="min-w-0">
-                                    <div className="font-medium text-slate-200 truncate">
-                                      {anyM.titulo || `#${mIdx + 1}`}
-                                    </div>
-                                    {anyM.condicao_gatilho && (
-                                      <div className="text-[11px] text-slate-400 truncate">
-                                        {anyM.condicao_gatilho}
-                                      </div>
-                                    )}
-                                  </div>
-                                  <div className="flex items-center gap-2 shrink-0">
-                                    <span className="font-mono text-slate-200">
-                                      {anyM.valor ?? "0.00"} {orc.moeda || "EUR"}
-                                    </span>
-                                    <span
-                                      className={`text-[11px] px-2 py-0.5 rounded ${
-                                        isPaid
-                                          ? "bg-emerald-500/20 text-emerald-300"
-                                          : "bg-amber-500/15 text-amber-200"
-                                      }`}
-                                    >
-                                      {isPaid ? ux.milestonePaid : ux.milestonePending}
-                                    </span>
-                                    {!isPaid && anyM.stripe_checkout_url && (
-                                      <a
-                                        href={anyM.stripe_checkout_url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-semibold text-[11px]"
-                                      >
-                                        {ux.milestonePayBtn}
-                                      </a>
-                                    )}
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
