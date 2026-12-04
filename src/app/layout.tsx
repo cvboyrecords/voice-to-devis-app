@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     template: "%s | Voice to Devis",
   },
   description:
-    "Painel e fluxo de aprovação e pagamento de orçamentos — CV Boy Records Productions.",
+    "Voice to Devis • CV Boy Records Productions — Quotes, approval & payment platform (PT / FR / EN).",
 };
 
 export default function RootLayout({
