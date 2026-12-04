@@ -8,8 +8,10 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 export default function HomePage() {
   const [locale, setLocale] = useState<Locale>("pt");
+  const [year, setYear] = useState<number>(2026);
 
   useEffect(() => {
+    setYear(new Date().getFullYear());
     const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY) as Locale | null;
     if (saved && saved in COPY) {
       setLocale(saved);
@@ -50,7 +52,7 @@ export default function HomePage() {
       </div>
 
       <footer className="max-w-4xl w-full mx-auto pt-8 mt-10 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-400">
-        <span>© {new Date().getFullYear()} CV Boy Records Productions</span>
+        <span>© {year} CV Boy Records Productions</span>
         <div className="flex items-center gap-5">
           <Link href="/privacidade" className="hover:text-slate-200 underline-offset-4 hover:underline">
             {t.privacy}
