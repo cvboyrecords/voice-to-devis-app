@@ -2,12 +2,30 @@ export const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || "https://api-devis.cvboyrecords.com"
 ).replace(/\/+$/, "");
 
+export const AUTH_TOKEN_KEY = "voice_to_devis_auth_token";
+
+export function getStoredToken(): string {
+  if (typeof window === "undefined") return "";
+  return window.localStorage.getItem(AUTH_TOKEN_KEY) || "";
+}
+
+export function setStoredToken(token: string): void {
+  if (typeof window === "undefined") return;
+  if (token) {
+    window.localStorage.setItem(AUTH_TOKEN_KEY, token);
+  } else {
+    window.localStorage.removeItem(AUTH_TOKEN_KEY);
+  }
+}
+
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const cleanPath = path.startsWith("/") ? path : `/${path}`;
+  const token = getStoredToken();
   const response = await fetch(`${API_BASE_URL}${cleanPath}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
+      ...(token ? { Authorization: `Token ${token}` } : {}),
       ...(init?.headers || {}),
     },
     cache: "no-store",
@@ -30,6 +48,62 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   }
 
   return response.json() as Promise<T>;
+}
+
+export interface AuthUserDTO {
+  id: number;
+  username: string;
+  email: string;
+  first_name?: string;
+  last_name?: string;
+}
+
+export interface AuthResponseDTO {
+  token: string;
+  user: AuthUserDTO;
+}
+
+export async function registerAccount(payload: {
+  nome: string;
+  email: string;
+  password: string;
+  rgpd_aceite: boolean;
+}): Promise<AuthResponseDTO> {
+  return apiFetch<AuthResponseDTO>("/api/auth/register/", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function loginAccount(payload: {
+  email: string;
+  password: string;
+}): Promise<AuthResponseDTO> {
+  return apiFetch<AuthResponseDTO>("/api/auth/login/", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchCurrentUser(): Promise<AuthUserDTO | null> {
+  if (!getStoredToken()) return null;
+  try {
+    const res = await apiFetch<{ user: AuthUserDTO }>("/api/auth/me/");
+    return res.user;
+  } catch {
+    setStoredToken("");
+    return null;
+  }
+}
+
+export async function logoutAccount(): Promise<void> {
+  try {
+    if (getStoredToken()) {
+      await apiFetch("/api/auth/logout/", { method: "POST" });
+    }
+  } finally {
+    setStoredToken("");
+  }
 }
 
 export interface ClienteDTO {

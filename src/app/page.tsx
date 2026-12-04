@@ -6,10 +6,16 @@ import {
   checkApiHealth,
   createCliente,
   createOrcamento,
+  fetchCurrentUser,
   listAuditoria,
   listClientes,
   listOrcamentos,
+  loginAccount,
+  logoutAccount,
+  registerAccount,
+  setStoredToken,
   updateOrcamentoEstado,
+  type AuthUserDTO,
   type ClienteDTO,
   type LogAuditoriaDTO,
   type MarcoPagamentoDTO,
@@ -60,6 +66,16 @@ export default function HomePage() {
   const [year, setYear] = useState<number>(2026);
   const [apiHealthy, setApiHealthy] = useState<boolean | null>(null);
 
+  // Conta / Autenticação
+  const [currentUser, setCurrentUser] = useState<AuthUserDTO | null>(null);
+  const [showAuthBox, setShowAuthBox] = useState<boolean>(false);
+  const [authMode, setAuthMode] = useState<"register" | "login">("register");
+  const [authNome, setAuthNome] = useState<string>("");
+  const [authEmail, setAuthEmail] = useState<string>("");
+  const [authPassword, setAuthPassword] = useState<string>("");
+  const [authRgpd, setAuthRgpd] = useState<boolean>(false);
+  const [authLoading, setAuthLoading] = useState<boolean>(false);
+
   const [clientes, setClientes] = useState<ClienteDTO[]>([]);
   const [orcamentos, setOrcamentos] = useState<OrcamentoDTO[]>([]);
   const [auditoria, setAuditoria] = useState<LogAuditoriaDTO[]>([]);
@@ -96,7 +112,12 @@ export default function HomePage() {
     { descricao: "", quantidade: "1", preco_unitario: "0.00" },
   ]);
   const [milestones, setMilestones] = useState<DraftMilestone[]>([
-    { titulo: "Acompte / Sinal", condicao_gatilho: "Validation devis", valor: "0.00", data_vencimento: "" },
+    {
+      titulo: COPY.pt.defaultMilestoneTitle,
+      condicao_gatilho: COPY.pt.defaultMilestoneTrigger,
+      valor: "0.00",
+      data_vencimento: "",
+    },
   ]);
 
   const t = COPY[locale];
@@ -113,13 +134,15 @@ export default function HomePage() {
     setLoadingData(true);
     setErrorMsg("");
     try {
-      const [healthy, cli, orc, aud] = await Promise.all([
+      const [healthy, user, cli, orc, aud] = await Promise.all([
         checkApiHealth(),
+        fetchCurrentUser(),
         listClientes().catch(() => []),
         listOrcamentos().catch(() => []),
         listAuditoria().catch(() => []),
       ]);
       setApiHealthy(healthy);
+      setCurrentUser(user);
       setClientes(cli);
       setOrcamentos(orc);
       setAuditoria(aud);
@@ -139,6 +162,14 @@ export default function HomePage() {
     if (saved && saved in COPY) {
       setLocale(saved);
       document.documentElement.lang = saved;
+      setMilestones([
+        {
+          titulo: COPY[saved].defaultMilestoneTitle,
+          condicao_gatilho: COPY[saved].defaultMilestoneTrigger,
+          valor: "0.00",
+          data_vencimento: "",
+        },
+      ]);
     }
     refreshAllData();
   }, []);
@@ -148,10 +179,65 @@ export default function HomePage() {
   }, [locale]);
 
   const handleChangeLocale = (next: Locale) => {
+    const prevCopy = COPY[locale];
+    const nextCopy = COPY[next];
     setLocale(next);
     window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
     document.documentElement.lang = next;
-    document.title = COPY[next].pageTitle;
+    document.title = nextCopy.pageTitle;
+
+    // Atualiza marcos padrão caso ainda não tenham sido personalizados pelo utilizador
+    setMilestones((prev) =>
+      prev.map((m) => ({
+        ...m,
+        titulo: m.titulo === prevCopy.defaultMilestoneTitle ? nextCopy.defaultMilestoneTitle : m.titulo,
+        condicao_gatilho:
+          m.condicao_gatilho === prevCopy.defaultMilestoneTrigger
+            ? nextCopy.defaultMilestoneTrigger
+            : m.condicao_gatilho,
+      }))
+    );
+  };
+
+  const handleAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg("");
+    setSuccessMsg("");
+    setAuthLoading(true);
+    try {
+      if (authMode === "register") {
+        const res = await registerAccount({
+          nome: authNome.trim(),
+          email: authEmail.trim(),
+          password: authPassword,
+          rgpd_aceite: authRgpd,
+        });
+        setStoredToken(res.token);
+        setCurrentUser(res.user);
+        setSuccessMsg(t.accountSuccessRegister);
+      } else {
+        const res = await loginAccount({
+          email: authEmail.trim(),
+          password: authPassword,
+        });
+        setStoredToken(res.token);
+        setCurrentUser(res.user);
+        setSuccessMsg(t.accountSuccessLogin);
+      }
+      setAuthPassword("");
+      setShowAuthBox(false);
+      await refreshAllData();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await logoutAccount();
+    setCurrentUser(null);
+    await refreshAllData();
   };
 
   const toggleVoiceDictation = () => {
@@ -233,9 +319,9 @@ export default function HomePage() {
     const m2 = (total * 0.4).toFixed(2);
     const m3 = Math.max(0, total - parseFloat(m1) - parseFloat(m2)).toFixed(2);
     setMilestones([
-      { titulo: "Marco 1 — Sinal (30%)", condicao_gatilho: "Aprovação do orçamento", valor: m1, data_vencimento: "" },
-      { titulo: "Marco 2 — Execução (40%)", condicao_gatilho: "Entrega intermédia", valor: m2, data_vencimento: "" },
-      { titulo: "Marco 3 — Conclusão (30%)", condicao_gatilho: "Entrega final", valor: m3, data_vencimento: "" },
+      { titulo: t.split1Title, condicao_gatilho: t.split1Trigger, valor: m1, data_vencimento: "" },
+      { titulo: t.split2Title, condicao_gatilho: t.split2Trigger, valor: m2, data_vencimento: "" },
+      { titulo: t.split3Title, condicao_gatilho: t.split3Trigger, valor: m3, data_vencimento: "" },
     ]);
   };
 
@@ -293,7 +379,12 @@ export default function HomePage() {
       setTranscricao("");
       setItems([{ descricao: "", quantidade: "1", preco_unitario: "0.00" }]);
       setMilestones([
-        { titulo: "Acompte / Sinal", condicao_gatilho: "Validation devis", valor: "0.00", data_vencimento: "" },
+        {
+          titulo: t.defaultMilestoneTitle,
+          condicao_gatilho: t.defaultMilestoneTrigger,
+          valor: "0.00",
+          data_vencimento: "",
+        },
       ]);
       await refreshAllData();
     } catch (err) {
@@ -359,8 +450,31 @@ export default function HomePage() {
             <h1 className="text-3xl font-bold mt-2">{t.title}</h1>
             <p className="text-slate-300 mt-1.5 max-w-2xl text-sm">{t.subtitle}</p>
           </div>
-          <div className="flex items-center gap-3">
+
+          <div className="flex flex-wrap items-center gap-3">
             <LanguageSwitcher locale={locale} onChange={handleChangeLocale} />
+            {currentUser ? (
+              <div className="flex items-center gap-2 border border-emerald-500/40 bg-emerald-500/10 rounded-lg px-3 py-1.5 text-xs">
+                <span className="text-emerald-300">
+                  {t.accountConnectedAs} <strong>{currentUser.first_name || currentUser.email}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="ml-2 text-slate-300 hover:text-white underline"
+                >
+                  {t.accountLogoutBtn}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowAuthBox((v) => !v)}
+                className="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition"
+              >
+                {showAuthBox ? t.accountHideBtn : t.accountOpenBtn}
+              </button>
+            )}
             <button
               type="button"
               onClick={refreshAllData}
@@ -370,6 +484,99 @@ export default function HomePage() {
             </button>
           </div>
         </header>
+
+        {/* Painel de Criação de Conta / Login */}
+        {showAuthBox && !currentUser && (
+          <section className="border border-emerald-500/40 bg-slate-900/90 rounded-2xl p-6 space-y-4">
+            <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+              <button
+                type="button"
+                onClick={() => setAuthMode("register")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                  authMode === "register"
+                    ? "bg-emerald-500 text-slate-950"
+                    : "bg-slate-950 text-slate-300 border border-slate-800"
+                }`}
+              >
+                {t.accountTabRegister}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuthMode("login")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                  authMode === "login"
+                    ? "bg-emerald-500 text-slate-950"
+                    : "bg-slate-950 text-slate-300 border border-slate-800"
+                }`}
+              >
+                {t.accountTabLogin}
+              </button>
+            </div>
+
+            <form onSubmit={handleAuthSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {authMode === "register" && (
+                  <div>
+                    <label className="block text-xs text-slate-400 mb-1">{t.accountNameLabel}</label>
+                    <input
+                      type="text"
+                      required
+                      value={authNome}
+                      onChange={(e) => setAuthNome(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"
+                    />
+                  </div>
+                )}
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">{t.accountEmailLabel}</label>
+                  <input
+                    type="email"
+                    required
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">{t.accountPasswordLabel}</label>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              {authMode === "register" && (
+                <label className="flex items-start gap-3 text-xs text-slate-300 bg-slate-950/70 border border-slate-800 rounded-xl p-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={authRgpd}
+                    onChange={(e) => setAuthRgpd(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-600 accent-emerald-500"
+                  />
+                  <span>{t.accountRgpdConsent}</span>
+                </label>
+              )}
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold px-5 py-2 rounded-xl text-sm transition"
+              >
+                {authLoading
+                  ? t.accountWorking
+                  : authMode === "register"
+                  ? t.accountSubmitRegister
+                  : t.accountSubmitLogin}
+              </button>
+            </form>
+          </section>
+        )}
 
         {errorMsg && (
           <div className="border border-rose-500/50 bg-rose-950/50 text-rose-200 rounded-xl p-4 text-sm">
