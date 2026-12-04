@@ -50,21 +50,149 @@ interface SpeechRecognitionEventLike {
   results: ArrayLike<SpeechRecognitionResultLike>;
 }
 
+interface SpeechRecognitionErrorEventLike {
+  error?: string;
+}
+
 interface SpeechRecognitionLike {
   lang: string;
   interimResults: boolean;
   continuous: boolean;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
 }
 
+function parseDecimal(raw: string): number {
+  const normalized = raw.replace(/\s+/g, "").replace(",", ".");
+  const value = parseFloat(normalized);
+  return Number.isFinite(value) ? value : 0;
+}
+
+const EXTRA_UI: Record<
+  Locale,
+  {
+    emptyClientsHint: string;
+    emptyClientsAction: string;
+    clientCreatedMsg: string;
+    zeroTotalWarning: string;
+    split5050: string;
+    split5050Title1: string;
+    split5050Trigger1: string;
+    split5050Title2: string;
+    split5050Trigger2: string;
+    milestonesSumLabel: string;
+    milestonesBalanced: string;
+    milestonesDiff: string;
+    removeRow: string;
+    voiceDenied: string;
+    voiceNoMic: string;
+    voiceNoSpeech: string;
+    voiceGenericError: string;
+    sharedBadge: string;
+    updatingBtn: string;
+    auditLabels: Record<string, string>;
+  }
+> = {
+  pt: {
+    emptyClientsHint: "Ainda não tens clientes nesta conta. Cria o primeiro em 10 segundos para selecionar aqui.",
+    emptyClientsAction: "Criar primeiro cliente",
+    clientCreatedMsg: "Cliente guardado e selecionado:",
+    zeroTotalWarning: "O montante total está a 0.00. Adiciona pelo menos um item com preço antes de criar o orçamento.",
+    split5050: "Aplicar 50% / 50%",
+    split5050Title1: "Adjudicação (50%)",
+    split5050Trigger1: "Aprovação do orçamento",
+    split5050Title2: "Entrega final (50%)",
+    split5050Trigger2: "Validação da entrega",
+    milestonesSumLabel: "Soma dos marcos",
+    milestonesBalanced: "Alinhado com o total",
+    milestonesDiff: "Diferença face ao total",
+    removeRow: "Remover",
+    voiceDenied: "Permissão do microfone bloqueada no navegador ou sistema. Podes escrever diretamente abaixo sem qualquer limite.",
+    voiceNoMic: "Nenhum microfone ativo foi detetado. Escreve ou cola o pedido diretamente na caixa abaixo.",
+    voiceNoSpeech: "Não foi detetada voz. Tenta falar mais perto do microfone ou escreve diretamente abaixo.",
+    voiceGenericError: "O ditado por voz não pôde iniciar neste navegador. Escreve diretamente na caixa abaixo.",
+    sharedBadge: "Aberto via link partilhado",
+    updatingBtn: "A atualizar...",
+    auditLabels: {
+      CONTA_CRIADA: "Conta criada",
+      LOGIN_EFETUADO: "Sessão iniciada",
+      CLIENTE_CRIADO: "Cliente registado",
+      ORCAMENTO_CRIADO: "Orçamento criado",
+      ORCAMENTO_ENVIADO: "Orçamento marcado como enviado",
+      ORCAMENTO_APROVADO: "Orçamento aprovado",
+      PAGAMENTO_CONFIRMADO: "Pagamento confirmado",
+    },
+  },
+  fr: {
+    emptyClientsHint: "Aucun client enregistré sur ce compte. Créez votre premier client en 10 secondes pour le sélectionner.",
+    emptyClientsAction: "Créer mon premier client",
+    clientCreatedMsg: "Client enregistré et sélectionné :",
+    zeroTotalWarning: "Le montant total est à 0.00. Ajoutez au moins une ligne chiffrée avant de créer le devis.",
+    split5050: "Appliquer 50% / 50%",
+    split5050Title1: "Acompte signature (50%)",
+    split5050Trigger1: "Validation du devis",
+    split5050Title2: "Solde livraison (50%)",
+    split5050Trigger2: "Livraison finale",
+    milestonesSumLabel: "Total des jalons",
+    milestonesBalanced: "Aligné avec le montant total",
+    milestonesDiff: "Écart par rapport au total",
+    removeRow: "Supprimer",
+    voiceDenied: "Autorisation du microphone bloquée par le navigateur ou le système. Vous pouvez saisir le texte directement ci-dessous.",
+    voiceNoMic: "Aucun microphone actif détecté. Saisissez ou collez la demande directement ci-dessous.",
+    voiceNoSpeech: "Aucune voix détectée. Rapprochez-vous du micro ou saisissez le texte directement ci-dessous.",
+    voiceGenericError: "La dictée vocale n'a pas pu démarrer sur ce navigateur. Saisissez le texte directement ci-dessous.",
+    sharedBadge: "Ouvert via lien partagé",
+    updatingBtn: "Mise à jour...",
+    auditLabels: {
+      CONTA_CRIADA: "Compte créé",
+      LOGIN_EFETUADO: "Connexion effectuée",
+      CLIENTE_CRIADO: "Client enregistré",
+      ORCAMENTO_CRIADO: "Devis créé",
+      ORCAMENTO_ENVIADO: "Devis marqué comme envoyé",
+      ORCAMENTO_APROVADO: "Devis approuvé",
+      PAGAMENTO_CONFIRMADO: "Paiement confirmé",
+    },
+  },
+  en: {
+    emptyClientsHint: "No clients in this account yet. Create your first client in 10 seconds to select it here.",
+    emptyClientsAction: "Create first client",
+    clientCreatedMsg: "Client saved and selected:",
+    zeroTotalWarning: "Total amount is 0.00. Add at least one priced line item before creating the quote.",
+    split5050: "Apply 50% / 50%",
+    split5050Title1: "Upfront deposit (50%)",
+    split5050Trigger1: "Quote approval",
+    split5050Title2: "Final delivery (50%)",
+    split5050Trigger2: "Final sign-off",
+    milestonesSumLabel: "Milestones total",
+    milestonesBalanced: "Matches quote total",
+    milestonesDiff: "Difference vs. total",
+    removeRow: "Remove",
+    voiceDenied: "Microphone access is blocked by your browser or OS. You can type or paste the brief directly below.",
+    voiceNoMic: "No active microphone detected. Type or paste the client request directly below.",
+    voiceNoSpeech: "No speech detected. Try speaking closer to the mic or type directly below.",
+    voiceGenericError: "Voice dictation could not start in this browser. Type directly in the box below.",
+    sharedBadge: "Opened via shared link",
+    updatingBtn: "Updating...",
+    auditLabels: {
+      CONTA_CRIADA: "Account created",
+      LOGIN_EFETUADO: "Signed in",
+      CLIENTE_CRIADO: "Client created",
+      ORCAMENTO_CRIADO: "Quote created",
+      ORCAMENTO_ENVIADO: "Quote marked as sent",
+      ORCAMENTO_APROVADO: "Quote approved",
+      PAGAMENTO_CONFIRMADO: "Payment confirmed",
+    },
+  },
+};
+
 export default function HomePage() {
   const [locale, setLocale] = useState<Locale>("pt");
   const [year, setYear] = useState<number>(2026);
   const [apiHealthy, setApiHealthy] = useState<boolean | null>(null);
+  const [highlightedCode, setHighlightedCode] = useState<string>("");
 
   // Conta / Autenticação
   const [currentUser, setCurrentUser] = useState<AuthUserDTO | null>(null);
@@ -83,6 +211,7 @@ export default function HomePage() {
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [successMsg, setSuccessMsg] = useState<string>("");
   const [copiedId, setCopiedId] = useState<string>("");
+  const [busyQuoteId, setBusyQuoteId] = useState<number | null>(null);
 
   // Criação rápida de cliente
   const [showNewClient, setShowNewClient] = useState<boolean>(false);
@@ -91,6 +220,7 @@ export default function HomePage() {
   const [newClientEmail, setNewClientEmail] = useState<string>("");
   const [newClientTelefone, setNewClientTelefone] = useState<string>("");
   const [savingClient, setSavingClient] = useState<boolean>(false);
+  const newClientInputRef = useRef<HTMLInputElement | null>(null);
 
   // Formulário de orçamento
   const [clienteId, setClienteId] = useState<string>("");
@@ -104,7 +234,7 @@ export default function HomePage() {
 
   // Ditado por voz
   const [listening, setListening] = useState<boolean>(false);
-  const [voiceUnsupported, setVoiceUnsupported] = useState<boolean>(false);
+  const [voiceFeedback, setVoiceFeedback] = useState<string>("");
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
   // Itens e marcos
@@ -121,14 +251,23 @@ export default function HomePage() {
   ]);
 
   const t = COPY[locale];
+  const ux = EXTRA_UI[locale];
 
   const computedTotal = useMemo(() => {
     return items.reduce((acc, item) => {
-      const q = parseFloat(item.quantidade) || 0;
-      const p = parseFloat(item.preco_unitario) || 0;
+      const q = parseDecimal(item.quantidade);
+      const p = parseDecimal(item.preco_unitario);
       return acc + q * p;
     }, 0);
   }, [items]);
+
+  const milestonesTotal = useMemo(() => {
+    return milestones.reduce((acc, m) => acc + parseDecimal(m.valor), 0);
+  }, [milestones]);
+
+  const milestonesDelta = useMemo(() => {
+    return Number((computedTotal - milestonesTotal).toFixed(2));
+  }, [computedTotal, milestonesTotal]);
 
   async function refreshAllData() {
     setLoadingData(true);
@@ -146,9 +285,10 @@ export default function HomePage() {
       setClientes(cli);
       setOrcamentos(orc);
       setAuditoria(aud);
-      if (!clienteId && cli.length > 0) {
-        setClienteId(String(cli[0].id));
-      }
+      setClienteId((prev) => {
+        if (prev && cli.some((c) => String(c.id) === prev)) return prev;
+        return cli.length > 0 ? String(cli[0].id) : "";
+      });
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
@@ -158,6 +298,12 @@ export default function HomePage() {
 
   useEffect(() => {
     setYear(new Date().getFullYear());
+    const params = new URLSearchParams(window.location.search);
+    const sharedDevis = params.get("devis");
+    if (sharedDevis) {
+      setHighlightedCode(sharedDevis.trim());
+    }
+
     const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY) as Locale | null;
     if (saved && saved in COPY) {
       setLocale(saved);
@@ -178,6 +324,24 @@ export default function HomePage() {
     document.title = COPY[locale].pageTitle;
   }, [locale]);
 
+  useEffect(() => {
+    if (!highlightedCode || orcamentos.length === 0) return;
+    const match = orcamentos.find(
+      (o) => o.codigo.toLowerCase() === highlightedCode.toLowerCase()
+    );
+    if (match) {
+      const el = document.getElementById(`quote-card-${match.id}`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [highlightedCode, orcamentos]);
+
+  const openQuickClientForm = () => {
+    setShowNewClient(true);
+    setTimeout(() => {
+      newClientInputRef.current?.focus();
+    }, 50);
+  };
+
   const handleChangeLocale = (next: Locale) => {
     const prevCopy = COPY[locale];
     const nextCopy = COPY[next];
@@ -185,8 +349,8 @@ export default function HomePage() {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
     document.documentElement.lang = next;
     document.title = nextCopy.pageTitle;
+    setVoiceFeedback("");
 
-    // Atualiza marcos padrão caso ainda não tenham sido personalizados pelo utilizador
     setMilestones((prev) =>
       prev.map((m) => ({
         ...m,
@@ -253,37 +417,52 @@ export default function HomePage() {
     };
     const RecognitionCtor = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!RecognitionCtor) {
-      setVoiceUnsupported(true);
+      setVoiceFeedback(t.voiceUnsupported);
       return;
     }
 
-    setVoiceUnsupported(false);
-    const rec = new RecognitionCtor();
-    rec.lang = locale === "fr" ? "fr-FR" : locale === "en" ? "en-US" : "pt-PT";
-    rec.interimResults = true;
-    rec.continuous = true;
+    setVoiceFeedback("");
+    try {
+      const rec = new RecognitionCtor();
+      rec.lang = locale === "fr" ? "fr-FR" : locale === "en" ? "en-US" : "pt-PT";
+      rec.interimResults = true;
+      rec.continuous = true;
 
-    rec.onresult = (event: SpeechRecognitionEventLike) => {
-      let transcriptChunk = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        transcriptChunk += event.results[i][0].transcript;
-      }
-      if (transcriptChunk.trim()) {
-        setTranscricao((prev) => (prev ? `${prev} ${transcriptChunk.trim()}` : transcriptChunk.trim()));
-      }
-    };
+      rec.onresult = (event: SpeechRecognitionEventLike) => {
+        let transcriptChunk = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcriptChunk += event.results[i][0].transcript;
+        }
+        if (transcriptChunk.trim()) {
+          setTranscricao((prev) => (prev ? `${prev} ${transcriptChunk.trim()}` : transcriptChunk.trim()));
+        }
+      };
 
-    rec.onerror = () => {
+      rec.onerror = (event: SpeechRecognitionErrorEventLike) => {
+        setListening(false);
+        const code = event?.error || "";
+        if (code === "not-allowed" || code === "service-not-allowed") {
+          setVoiceFeedback(ux.voiceDenied);
+        } else if (code === "audio-capture") {
+          setVoiceFeedback(ux.voiceNoMic);
+        } else if (code === "no-speech") {
+          setVoiceFeedback(ux.voiceNoSpeech);
+        } else {
+          setVoiceFeedback(ux.voiceGenericError);
+        }
+      };
+
+      rec.onend = () => {
+        setListening(false);
+      };
+
+      recognitionRef.current = rec;
+      rec.start();
+      setListening(true);
+    } catch {
       setListening(false);
-    };
-
-    rec.onend = () => {
-      setListening(false);
-    };
-
-    recognitionRef.current = rec;
-    rec.start();
-    setListening(true);
+      setVoiceFeedback(ux.voiceGenericError);
+    }
   };
 
   const handleCreateQuickClient = async (e: React.FormEvent) => {
@@ -301,6 +480,7 @@ export default function HomePage() {
       });
       setClientes((prev) => [created, ...prev]);
       setClienteId(String(created.id));
+      setSuccessMsg(`${ux.clientCreatedMsg} ${created.nome}`);
       setNewClientNome("");
       setNewClientEmpresa("");
       setNewClientEmail("");
@@ -325,6 +505,16 @@ export default function HomePage() {
     ]);
   };
 
+  const applySplit5050 = () => {
+    const total = computedTotal > 0 ? computedTotal : 0;
+    const m1 = (total * 0.5).toFixed(2);
+    const m2 = Math.max(0, total - parseFloat(m1)).toFixed(2);
+    setMilestones([
+      { titulo: ux.split5050Title1, condicao_gatilho: ux.split5050Trigger1, valor: m1, data_vencimento: "" },
+      { titulo: ux.split5050Title2, condicao_gatilho: ux.split5050Trigger2, valor: m2, data_vencimento: "" },
+    ]);
+  };
+
   const handleCreateQuote = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
@@ -338,6 +528,10 @@ export default function HomePage() {
       setErrorMsg(`${t.selectClient}, ${t.quoteCode} e ${t.quoteTitle}`);
       return;
     }
+    if (computedTotal <= 0) {
+      setErrorMsg(ux.zeroTotalWarning);
+      return;
+    }
 
     setSubmittingQuote(true);
     try {
@@ -345,17 +539,17 @@ export default function HomePage() {
         .filter((it) => it.descricao.trim())
         .map((it) => ({
           descricao: it.descricao.trim(),
-          quantidade: String(parseFloat(it.quantidade) || 1),
-          preco_unitario: String((parseFloat(it.preco_unitario) || 0).toFixed(2)),
+          quantidade: String(parseDecimal(it.quantidade) || 1),
+          preco_unitario: String(parseDecimal(it.preco_unitario).toFixed(2)),
         }));
 
       const validMilestones = milestones
-        .filter((m) => m.titulo.trim() && (parseFloat(m.valor) || 0) > 0)
+        .filter((m) => m.titulo.trim() && parseDecimal(m.valor) > 0)
         .map((m, idx) => ({
           ordem: idx + 1,
           titulo: m.titulo.trim(),
           condicao_gatilho: m.condicao_gatilho.trim(),
-          valor: String((parseFloat(m.valor) || 0).toFixed(2)),
+          valor: String(parseDecimal(m.valor).toFixed(2)),
           data_vencimento: m.data_vencimento || null,
         }));
 
@@ -396,11 +590,14 @@ export default function HomePage() {
 
   const handleStatusChange = async (orcId: number, nextEstado: string) => {
     setErrorMsg("");
+    setBusyQuoteId(orcId);
     try {
       await updateOrcamentoEstado(orcId, nextEstado);
       await refreshAllData();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusyQuoteId(null);
     }
   };
 
@@ -596,19 +793,33 @@ export default function HomePage() {
             <h2 className="text-xl font-semibold">{t.newQuoteTitle}</h2>
             <button
               type="button"
-              onClick={() => setShowNewClient((v) => !v)}
+              onClick={() => (showNewClient ? setShowNewClient(false) : openQuickClientForm())}
               className="text-xs px-3 py-1.5 rounded-lg border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
             >
               {t.newClientQuick}
             </button>
           </div>
 
+          {!loadingData && clientes.length === 0 && (
+            <div className="border border-amber-500/40 bg-amber-500/10 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-200">
+              <span>{ux.emptyClientsHint}</span>
+              <button
+                type="button"
+                onClick={openQuickClientForm}
+                className="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-semibold hover:bg-amber-300 transition"
+              >
+                {ux.emptyClientsAction}
+              </button>
+            </div>
+          )}
+
           {showNewClient && (
             <form
               onSubmit={handleCreateQuickClient}
-              className="border border-slate-800 bg-slate-950/80 rounded-xl p-4 grid grid-cols-1 md:grid-cols-5 gap-3"
+              className="border border-emerald-500/40 bg-slate-950/90 rounded-xl p-4 grid grid-cols-1 md:grid-cols-5 gap-3"
             >
               <input
+                ref={newClientInputRef}
                 type="text"
                 required
                 placeholder={t.clientName}
@@ -640,7 +851,7 @@ export default function HomePage() {
               <button
                 type="submit"
                 disabled={savingClient}
-                className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold rounded-lg px-4 py-2 text-sm"
+                className="bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold rounded-lg px-4 py-2 text-sm"
               >
                 {t.saveClient}
               </button>
@@ -727,8 +938,10 @@ export default function HomePage() {
                   {listening ? `● ${t.voiceStop}` : `🎤 ${t.voiceStart}`}
                 </button>
               </div>
-              {voiceUnsupported && (
-                <p className="text-xs text-amber-300">{t.voiceUnsupported}</p>
+              {voiceFeedback && (
+                <div className="text-xs text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
+                  {voiceFeedback}
+                </div>
               )}
               <textarea
                 rows={3}
@@ -754,7 +967,7 @@ export default function HomePage() {
                 </button>
               </div>
               {items.map((item, idx) => {
-                const sub = ((parseFloat(item.quantidade) || 0) * (parseFloat(item.preco_unitario) || 0)).toFixed(2);
+                const sub = (parseDecimal(item.quantidade) * parseDecimal(item.preco_unitario)).toFixed(2);
                 return (
                   <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
                     <input
@@ -763,39 +976,49 @@ export default function HomePage() {
                       value={item.descricao}
                       onChange={(e) => {
                         const copy = [...items];
-                        copy[idx].descricao = e.target.value;
+                        copy[idx] = { ...copy[idx], descricao: e.target.value };
                         setItems(copy);
                       }}
-                      className="md:col-span-6 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"
+                      className="md:col-span-5 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"
                     />
                     <input
-                      type="number"
-                      step="0.01"
-                      min="0"
+                      type="text"
+                      inputMode="decimal"
                       placeholder={t.itemQty}
                       value={item.quantidade}
                       onChange={(e) => {
                         const copy = [...items];
-                        copy[idx].quantidade = e.target.value;
+                        copy[idx] = { ...copy[idx], quantidade: e.target.value };
                         setItems(copy);
                       }}
                       className="md:col-span-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"
                     />
                     <input
-                      type="number"
-                      step="0.01"
-                      min="0"
+                      type="text"
+                      inputMode="decimal"
                       placeholder={t.itemPrice}
                       value={item.preco_unitario}
                       onChange={(e) => {
                         const copy = [...items];
-                        copy[idx].preco_unitario = e.target.value;
+                        copy[idx] = { ...copy[idx], preco_unitario: e.target.value };
                         setItems(copy);
                       }}
                       className="md:col-span-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"
                     />
                     <div className="md:col-span-2 text-right text-xs text-slate-300 font-mono">
                       {t.subtotalLabel}: {sub} {moeda}
+                    </div>
+                    <div className="md:col-span-1 text-right">
+                      {items.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))}
+                          title={ux.removeRow}
+                          className="text-xs text-slate-400 hover:text-rose-400 px-2 py-1"
+                        >
+                          ✕
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -809,7 +1032,14 @@ export default function HomePage() {
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-slate-200">{t.milestonesTitle}</h3>
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={applySplit5050}
+                    className="text-xs px-2.5 py-1 rounded border border-slate-700 text-slate-200 hover:bg-slate-800"
+                  >
+                    {ux.split5050}
+                  </button>
                   <button
                     type="button"
                     onClick={applySplit304030}
@@ -832,14 +1062,14 @@ export default function HomePage() {
                 </div>
               </div>
               {milestones.map((m, idx) => (
-                <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-2">
+                <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
                   <input
                     type="text"
                     placeholder={t.milestoneTitle}
                     value={m.titulo}
                     onChange={(e) => {
                       const copy = [...milestones];
-                      copy[idx].titulo = e.target.value;
+                      copy[idx] = { ...copy[idx], titulo: e.target.value };
                       setMilestones(copy);
                     }}
                     className="md:col-span-4 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"
@@ -850,20 +1080,19 @@ export default function HomePage() {
                     value={m.condicao_gatilho}
                     onChange={(e) => {
                       const copy = [...milestones];
-                      copy[idx].condicao_gatilho = e.target.value;
+                      copy[idx] = { ...copy[idx], condicao_gatilho: e.target.value };
                       setMilestones(copy);
                     }}
-                    className="md:col-span-4 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"
+                    className="md:col-span-3 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"
                   />
                   <input
-                    type="number"
-                    step="0.01"
-                    min="0"
+                    type="text"
+                    inputMode="decimal"
                     placeholder={t.milestoneValue}
                     value={m.valor}
                     onChange={(e) => {
                       const copy = [...milestones];
-                      copy[idx].valor = e.target.value;
+                      copy[idx] = { ...copy[idx], valor: e.target.value };
                       setMilestones(copy);
                     }}
                     className="md:col-span-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"
@@ -873,13 +1102,42 @@ export default function HomePage() {
                     value={m.data_vencimento}
                     onChange={(e) => {
                       const copy = [...milestones];
-                      copy[idx].data_vencimento = e.target.value;
+                      copy[idx] = { ...copy[idx], data_vencimento: e.target.value };
                       setMilestones(copy);
                     }}
                     className="md:col-span-2 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2 text-sm"
                   />
+                  <div className="md:col-span-1 text-right">
+                    {milestones.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setMilestones((prev) => prev.filter((_, i) => i !== idx))}
+                        title={ux.removeRow}
+                        className="text-xs text-slate-400 hover:text-rose-400 px-2 py-1"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
+              {computedTotal > 0 && (
+                <div className="flex flex-wrap items-center justify-end gap-3 text-xs">
+                  <span className="text-slate-400">
+                    {ux.milestonesSumLabel}:{" "}
+                    <strong className="text-slate-200">
+                      {milestonesTotal.toFixed(2)} {moeda}
+                    </strong>
+                  </span>
+                  {Math.abs(milestonesDelta) < 0.01 ? (
+                    <span className="text-emerald-400 font-medium">✓ {ux.milestonesBalanced}</span>
+                  ) : (
+                    <span className="text-amber-300">
+                      {ux.milestonesDiff}: {milestonesDelta > 0 ? `+${milestonesDelta.toFixed(2)}` : milestonesDelta.toFixed(2)} {moeda}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Consentimento RGPD / Lei Europeia */}
@@ -914,10 +1172,19 @@ export default function HomePage() {
             <div className="space-y-3">
               {orcamentos.map((orc) => {
                 const stripeUrl = getStripeUrl(orc);
+                const isHighlighted =
+                  Boolean(highlightedCode) &&
+                  orc.codigo.toLowerCase() === highlightedCode.toLowerCase();
+                const isBusy = busyQuoteId === orc.id;
                 return (
                   <div
+                    id={`quote-card-${orc.id}`}
                     key={orc.id}
-                    className="border border-slate-800 bg-slate-950/80 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
+                    className={`rounded-xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border transition ${
+                      isHighlighted
+                        ? "border-emerald-500/70 bg-emerald-950/20"
+                        : "border-slate-800 bg-slate-950/80"
+                    }`}
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -926,19 +1193,33 @@ export default function HomePage() {
                         <span className="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-200">
                           {orc.estado}
                         </span>
+                        {isHighlighted && (
+                          <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300">
+                            {ux.sharedBadge}
+                          </span>
+                        )}
                       </div>
                       <div className="flex flex-wrap gap-4 text-xs text-slate-400">
                         <span>
-                          {t.totalAmount}: <strong className="text-slate-200">{orc.valor_total} {orc.moeda || "EUR"}</strong>
+                          {t.totalAmount}:{" "}
+                          <strong className="text-slate-200">
+                            {orc.valor_total} {orc.moeda || "EUR"}
+                          </strong>
                         </span>
                         {orc.total_pago !== undefined && (
                           <span>
-                            {t.totalPaid}: <strong className="text-emerald-300">{orc.total_pago} {orc.moeda || "EUR"}</strong>
+                            {t.totalPaid}:{" "}
+                            <strong className="text-emerald-300">
+                              {orc.total_pago} {orc.moeda || "EUR"}
+                            </strong>
                           </span>
                         )}
                         {orc.saldo_restante !== undefined && (
                           <span>
-                            {t.balanceDue}: <strong className="text-amber-300">{orc.saldo_restante} {orc.moeda || "EUR"}</strong>
+                            {t.balanceDue}:{" "}
+                            <strong className="text-amber-300">
+                              {orc.saldo_restante} {orc.moeda || "EUR"}
+                            </strong>
                           </span>
                         )}
                       </div>
@@ -947,17 +1228,19 @@ export default function HomePage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
+                        disabled={isBusy}
                         onClick={() => handleStatusChange(orc.id, "ENVIADO")}
-                        className="px-3 py-1.5 rounded-lg border border-slate-700 hover:bg-slate-800 text-xs"
+                        className="px-3 py-1.5 rounded-lg border border-slate-700 hover:bg-slate-800 disabled:opacity-50 text-xs"
                       >
-                        {t.sendBtn}
+                        {isBusy ? ux.updatingBtn : t.sendBtn}
                       </button>
                       <button
                         type="button"
+                        disabled={isBusy}
                         onClick={() => handleStatusChange(orc.id, "APROVADO")}
-                        className="px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/30 text-xs font-semibold"
+                        className="px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/30 disabled:opacity-50 text-xs font-semibold"
                       >
-                        {t.approveBtn}
+                        {isBusy ? ux.updatingBtn : t.approveBtn}
                       </button>
                       {stripeUrl && (
                         <a
@@ -996,7 +1279,14 @@ export default function HomePage() {
                   key={log.id}
                   className="text-xs border border-slate-800/80 bg-slate-950/70 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2"
                 >
-                  <span className="font-mono text-emerald-300">{log.evento}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-emerald-300 font-medium">
+                      {ux.auditLabels[log.evento] || log.evento}
+                    </span>
+                    {ux.auditLabels[log.evento] && (
+                      <span className="font-mono text-[11px] text-slate-500">({log.evento})</span>
+                    )}
+                  </div>
                   <span className="text-slate-400">{log.criado_em}</span>
                 </div>
               ))}
